@@ -455,6 +455,15 @@ func (d *tomlDecoder) textError(err error, raw []byte) error {
 func (d *tomlDecoder) parserError(err error) error {
 	var perr *unstable.ParserError
 	if errors.As(err, &perr) {
+		// go-toml highlights and formats only the first byte of an
+		// invalid bare key. Recover the rune from the original input.
+		const badKey = "invalid character at start of key: %#U"
+		at := perr.Highlight
+		if len(at) == 1 && at[0] >= utf8.RuneSelf && perr.Message == fmt.Sprintf(badKey, at[0]) {
+			if r, size := utf8.DecodeRune(d.data[d.offset(at):]); size > 1 {
+				return d.errorf(at, badKey, r)
+			}
+		}
 		return d.errorf(perr.Highlight, "%s", perr.Message)
 	}
 	return fmt.Errorf("invalid TOML: %w", err)
@@ -466,14 +475,19 @@ func (d *tomlDecoder) errorf(at []byte, format string, args ...any) error {
 	return fmt.Errorf("invalid TOML at line %d, column %d: %s", line, column, fmt.Sprintf(format, args...))
 }
 
-// position returns the line and byte column where at, a subslice of the
-// input, starts. A slice's capacity runs to the end of its backing array, so
-// the difference in capacities is its offset.
-func (d *tomlDecoder) position(at []byte) (line, column int) {
+// offset returns the start of at within the input. A slice's capacity runs
+// to the end of its backing array, so the difference in capacities is its offset.
+func (d *tomlDecoder) offset(at []byte) int {
 	offset := cap(d.data) - cap(at)
 	if offset < 0 || offset > len(d.data) || (offset < len(d.data) && len(at) > 0 && &d.data[offset] != &at[0]) {
-		offset = len(d.data)
+		return len(d.data)
 	}
+	return offset
+}
+
+// position returns the line and byte column where at, a subslice of the input, starts.
+func (d *tomlDecoder) position(at []byte) (line, column int) {
+	offset := d.offset(at)
 	before := d.data[:offset]
 	return bytes.Count(before, []byte("\n")) + 1, offset - (bytes.LastIndexByte(before, '\n') + 1) + 1
 }
