@@ -139,7 +139,7 @@ Put the same snippet in `AGENTS.md`, which these agents read. Recent versions of
 | Encode | [`jwt-decode`](docs/commands/jwt-decode.md) | Decode a JWT's header and payload as JSON (no verification) |
 | Format | [`json-fmt`](docs/commands/json-fmt.md) | Pretty-print, minify, or validate JSON |
 | Format | [`json-schema`](docs/commands/json-schema.md) | Validate JSON against a JSON Schema, reporting every violation as JSON |
-| Format | [`json2toml`](docs/commands/json2toml.md) | Convert JSON to TOML |
+| Format | [`json2toml`](docs/commands/json2toml.md) | Convert JSON to TOML, rejecting duplicate keys within an object |
 | Format | [`json2yaml`](docs/commands/json2yaml.md) | Convert JSON to YAML |
 | Format | [`toml2json`](docs/commands/toml2json.md) | Convert TOML to JSON |
 | Format | [`xml2json`](docs/commands/xml2json.md) | Convert XML to JSON |

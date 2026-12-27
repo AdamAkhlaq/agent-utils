@@ -121,6 +121,11 @@ func TestJSONToTOML(t *testing.T) {
 			want:  "[[products]]\nname = 'a'\n\n[[products]]\nname = 'b'",
 		},
 		{
+			name:  "same key in parent and child",
+			input: `{"x":1,"t":{"x":2}}`,
+			want:  "x = 1\n\n[t]\nx = 2",
+		},
+		{
 			name:  "integer stays integer, float stays float",
 			input: `{"i":3,"f":3.5,"whole":1.0}`,
 			want:  "f = 3.5\ni = 3\nwhole = 1.0",
@@ -150,6 +155,8 @@ func TestJSONToTOML(t *testing.T) {
 		{name: "invalid JSON with position", input: `{"a":}`, wantErr: "line 1, column"},
 		{name: "trailing garbage", input: `{} {}`, wantErr: "invalid JSON"},
 		{name: "lone surrogate", input: `{"a":` + "\n" + ` "\udc00"}`, wantErr: `string at line 2, column 2 escapes a lone UTF-16 surrogate (\udc00), which has no UTF-8 form`},
+		{name: "syntax error before a duplicate", input: `{"a":1,"a":2} []`, wantErr: "invalid JSON at line 1, column 15"},
+		{name: "float outside TOML range", input: `{"n":1e1000001}`, wantErr: "number 1e1000001 at n does not fit a 64-bit float"},
 		{name: "lone surrogates that would collide as keys", input: `{"\udc00":1,"\udfff":2}`, wantErr: `string at line 1, column 2 escapes a lone UTF-16 surrogate (\udc00)`},
 		{name: "null reported before a lone surrogate", input: `{"a":"\udc00","b":null}`, wantErr: `null`},
 		{name: "array root", input: `[1,2]`, wantErr: "root must be a JSON object, got an array"},
@@ -179,6 +186,36 @@ func TestJSONToTOML(t *testing.T) {
 			}
 			if got := out.String(); got != tt.want {
 				t.Errorf("JSONToTOML() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestJSONToTOMLDuplicateKeys(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{name: "scalar", input: `{"a":1,"a":2}`, want: `duplicate key "a" at line 1, column 8`},
+		{name: "whole object", input: `{"t":{"x":1},"t":{"y":2}}`, want: `duplicate key "t" at line 1, column 14`},
+		{name: "nested in an array", input: `{"a":[{"x":0},{"x":1,` + "\r\n\t " + `"x":2}]}`, want: `duplicate key "x" at line 2, column 3`},
+		{name: "escaped equivalent after multibyte key", input: `{"é":1,"\u00e9":2}`, want: `duplicate key "é" at line 1, column 9`},
+		{name: "surrogate pair", input: `{"😀":1,"\ud83d\ude00":2}`, want: `duplicate key "😀" at line 1, column 11`},
+		{name: "empty key after null", input: `{"":null,"":2}`, want: `duplicate key "" at line 1, column 10`},
+		{name: "before a lone surrogate", input: `{"a":"\udc00","a":1}`, want: `duplicate key "a" at line 1, column 15`},
+		{name: "literal replacement character", input: `{"\ufffd":1,"\uFFFD":2}`, want: `duplicate key "�" at line 1, column 13`},
+		{name: "genuine duplicate after a lone surrogate key", input: `{"\ud800":1,"�":2,"\ufffd":3}`, want: `duplicate key "�" at line 1, column 21`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			err := JSONToTOML(&out, strings.NewReader(tt.input))
+			if err == nil || err.Error() != tt.want {
+				t.Errorf("JSONToTOML() error = %v, want %s", err, tt.want)
+			}
+			if out.Len() != 0 {
+				t.Errorf("wrote %d bytes before failing", out.Len())
 			}
 		})
 	}
@@ -310,6 +347,7 @@ func FuzzJSONToTOML(f *testing.F) {
 		"{\"\x7f\":{\"\\\\\":{}}}",
 		`{"a":[1,{"b":{"c":1}}],"e":[[{"f":{}}]],"g":[{}],"h":[]}`,
 		`{"a":null}`,
+		`{"a":[{"x":1,"\u0078":2}]}`,
 		`[1]`,
 	} {
 		f.Add(seed)

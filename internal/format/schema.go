@@ -518,9 +518,13 @@ func decodeStrict(data []byte) (any, error) {
 	return doc, nil
 }
 
+// strictDecoder builds a tree without letting encoding/json overwrite
+// duplicate keys. Callers check syntax first and report lone surrogates
+// after structural errors.
 type strictDecoder struct {
 	data []byte
 	dec  *json.Decoder
+	toml bool // TOML checks its own numeric ranges in tomlValue.
 }
 
 func (d *strictDecoder) value() (any, error) {
@@ -536,6 +540,9 @@ func (d *strictDecoder) value() (any, error) {
 		}
 		return d.array()
 	case json.Number:
+		if d.toml {
+			return tok, nil
+		}
 		if _, ok := new(big.Rat).SetString(tok.String()); !ok {
 			line, col := lineCol(d.data, start+1)
 			return nil, fmt.Errorf("number %s at line %d, column %d is out of range: decimal exponents beyond ±1000000 are not supported", tok, line, col)
@@ -548,6 +555,7 @@ func (d *strictDecoder) value() (any, error) {
 
 func (d *strictDecoder) object() (any, error) {
 	obj := map[string]any{}
+	replacementKeys := map[string]bool{}
 	for d.dec.More() {
 		start := nextTokenOffset(d.data, d.dec)
 		tok, err := d.dec.Token()
@@ -555,7 +563,18 @@ func (d *strictDecoder) object() (any, error) {
 			return nil, syntaxError(d.data, err)
 		}
 		key, _ := tok.(string)
-		if _, dup := obj[key]; dup {
+		_, dup := obj[key]
+		// encoding/json replaces lone surrogates with U+FFFD. For TOML,
+		// count only genuine occurrences of keys containing that rune so
+		// a collision cannot mask the later surrogate error.
+		if d.toml && strings.Contains(key, "\uFFFD") {
+			valid := CheckJSONSurrogates(d.data[start:d.dec.InputOffset()]) == nil
+			dup = valid && replacementKeys[key]
+			if valid {
+				replacementKeys[key] = true
+			}
+		}
+		if dup {
 			line, col := lineCol(d.data, start+1)
 			return nil, fmt.Errorf("duplicate key %q at line %d, column %d", key, line, col)
 		}

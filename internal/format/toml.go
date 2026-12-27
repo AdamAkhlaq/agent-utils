@@ -35,8 +35,9 @@ func TOMLToJSON(w io.Writer, r io.Reader) error {
 }
 
 // JSONToTOML converts the JSON document in r to TOML in w, the inverse of
-// TOMLToJSON. Keys are emitted in sorted order. Integers stay integers and
-// floats stay floats (1.0 encodes as 1.0, not 1). Values TOML cannot
+// TOMLToJSON. Each object must have unique keys, which are emitted in
+// sorted order. Integers stay integers and floats stay floats (1.0
+// encodes as 1.0, not 1). Values TOML cannot
 // represent fail loudly: a non-object root, any null, and integers outside
 // the 64-bit signed range (converting those to floats would silently lose
 // precision). Output is limited as IndentJSON limits it.
@@ -60,11 +61,11 @@ func jsonToTOML(w io.Writer, r io.Reader, floor int) error {
 	if err := checkSyntax(data); err != nil {
 		return err
 	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	var doc any
-	if err := dec.Decode(&doc); err != nil {
-		return syntaxError(data, err)
+	d := strictDecoder{data: data, dec: json.NewDecoder(bytes.NewReader(data)), toml: true}
+	d.dec.UseNumber()
+	doc, err := d.value()
+	if err != nil {
+		return err
 	}
 	root, ok := doc.(map[string]any)
 	if !ok {
