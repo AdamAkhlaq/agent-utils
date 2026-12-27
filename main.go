@@ -231,7 +231,7 @@ func registry() map[string]cli.Command {
 		cli.JSONFmtCommand(format.JSON, format.JSONCompact, jsonValid),
 		cli.JSONSchemaCommand(jsonSchema),
 		cli.JSONToCSVCommand(format.JSONToCSV),
-		cli.TransformCommand("json2toml", "convert a JSON document to TOML", format.JSONToTOML),
+		cli.TransformCommand("json2toml", "convert JSON to TOML, rejecting duplicate keys within an object", format.JSONToTOML),
 		cli.TransformCommand("json2yaml", "convert a JSON document to YAML", format.JSONToYAML),
 		cli.TransformCommand("jwt-decode", "decode a JWT's header and payload (does not verify the signature)", encode.JWTDecode),
 		cli.PNGToJPEGCommand(img.PNGToJPEG),

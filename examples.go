@@ -93,6 +93,7 @@ var examples = map[string][]cli.Example{
 	},
 	"json2toml": {
 		{Command: `printf '{"name":"demo","port":8080}' | agent-utils json2toml`},
+		{Command: `printf '{"web":{"port":80},"api":{"port":8080}}' | agent-utils json2toml`},
 	},
 	"json2yaml": {
 		{Command: `printf '{"name":"demo","tags":["a","b"]}' | agent-utils json2yaml`},
