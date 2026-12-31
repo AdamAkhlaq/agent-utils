@@ -11,9 +11,12 @@ func TestLoremWords(t *testing.T) {
 		n    int
 		want string
 	}{
-		{name: "first word", n: 1, want: "Lorem"},
-		{name: "first five", n: 5, want: "Lorem ipsum dolor sit amet,"},
-		{name: "first thirty", n: 30, want: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi"},
+		{name: "first word", n: 1, want: "Lorem."},
+		{name: "first five", n: 5, want: "Lorem ipsum dolor sit amet."},
+		{name: "first eight", n: 8, want: "Lorem ipsum dolor sit amet, consectetur adipiscing elit."},
+		{name: "existing full stop", n: 19, want: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."},
+		{name: "whole passage", n: len(strings.Fields(loremPassage)), want: loremPassage},
+		{name: "first thirty", n: 30, want: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi."},
 		{name: "zero", n: 0, want: ""},
 		{name: "negative", n: -3, want: ""},
 	}
@@ -31,8 +34,8 @@ func TestLoremWords(t *testing.T) {
 		if len(got) != passageLen+2 {
 			t.Fatalf("LoremWords() returned %d words, want %d", len(got), passageLen+2)
 		}
-		if got[passageLen] != "Lorem" || got[passageLen+1] != "ipsum" {
-			t.Errorf("cycle restarts with %q %q, want %q %q", got[passageLen], got[passageLen+1], "Lorem", "ipsum")
+		if got[passageLen] != "Lorem" || got[passageLen+1] != "ipsum." {
+			t.Errorf("cycle restarts with %q %q, want %q %q", got[passageLen], got[passageLen+1], "Lorem", "ipsum.")
 		}
 	})
 }
