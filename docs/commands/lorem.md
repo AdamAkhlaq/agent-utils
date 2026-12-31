@@ -16,7 +16,7 @@ agent-utils lorem -w words
 | `-w <n>` | Number of words.                           |
 | `-p <n>` | Number of paragraphs (default 1).          |
 
-`-w` and `-p` are mutually exclusive. Output is deterministic: the canonical Lorem Ipsum passage, cycled for word counts and repeated for paragraphs, so the same command always produces the same text. This command reads no input.
+`-w` and `-p` are mutually exclusive. Output is deterministic: the canonical Lorem Ipsum passage, cycled for word counts and repeated for paragraphs, so the same command always produces the same text. With `-w`, the last word always ends in a full stop. It replaces a trailing comma, semicolon, or colon without changing the word count. This command reads no input.
 
 ## Examples
 

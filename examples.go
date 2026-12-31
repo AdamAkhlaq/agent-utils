@@ -101,7 +101,7 @@ var examples = map[string][]cli.Example{
 		{Command: `printf '%s' "$TOKEN" | agent-utils jwt-decode | jq .payload.exp`},
 	},
 	"lorem": {
-		{Command: `agent-utils lorem -w 5`, Output: `Lorem ipsum dolor sit amet,`},
+		{Command: `agent-utils lorem -w 5`, Output: `Lorem ipsum dolor sit amet.`},
 		{Command: `agent-utils lorem -p 3`},
 	},
 	"md-table": {

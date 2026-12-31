@@ -13,8 +13,9 @@ const loremPassage = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, "
 	"culpa qui officia deserunt mollit anim id est laborum."
 
 // LoremWords returns the first n words of the canonical passage, cycling
-// through it when n is longer. Output is deterministic: filler text's job is
-// layout, and reproducible output composes better in scripts and tests.
+// through it when n is longer and ending with a full stop. Output is
+// deterministic: filler text's job is layout, and reproducible output
+// composes better in scripts and tests.
 func LoremWords(n int) string {
 	if n < 1 {
 		return ""
@@ -24,6 +25,7 @@ func LoremWords(n int) string {
 	for i := range out {
 		out[i] = words[i%len(words)]
 	}
+	out[n-1] = strings.TrimRight(out[n-1], ",;:.") + "."
 	return strings.Join(out, " ")
 }
 
